@@ -1,0 +1,35 @@
+name: JSON ellenőrzés
+
+# Minden feltöltés után ellenőrzi, hogy a .json fájlok érvényesek-e.
+# Egy elírás (hiányzó vessző, idézőjel) miatt az oldal nem tudja betölteni az adatot;
+# ez a futás ilyenkor piros lesz, és megmutatja, melyik fájlban és hol a hiba.
+on:
+  push:
+    paths:
+      - '**.json'
+  workflow_dispatch:
+
+jobs:
+  ellenorzes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: JSON fájlok ellenőrzése
+        run: |
+          python3 - <<'PY'
+          import glob, json, sys, collections
+          hiba = False
+          nevek = collections.defaultdict(list)
+          for f in glob.glob('**/*.json', recursive=True):
+              nevek[f.lower()].append(f)
+              try:
+                  json.load(open(f, encoding='utf-8'))
+                  print('OK   ', f)
+              except Exception as e:
+                  hiba = True
+                  print('HIBA ', f, '->', e)
+          for k, v in nevek.items():
+              if len(v) > 1:
+                  print('FIGYELEM: csak kis/nagybetűben különböző fájlok:', v)
+          sys.exit(1 if hiba else 0)
+          PY

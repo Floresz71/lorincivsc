@@ -1,0 +1,24 @@
+LŐRINCI VSC – FELTÖLTÉSI ÚTMUTATÓ
+
+Mit old meg ez a csomag?
+- Az oldal minden megnyitáskor és 5 percenként magától újra letölti a hirek / cup / history JSON fájlokat,
+  és megkerüli a böngésző gyorsítótárát. Nem kell F5, nem kell törölni a gyorsítótárat.
+- A hirek.json és Hirek.json (kis- és nagy H) közül a frissebbet használja, a Cup és History fájloknál is.
+- A "json-ellenorzes" futás minden JSON-feltöltés után jelzi, ha egy fájlban elírás van.
+
+Mit NEM old meg?
+- Az adatok továbbra is attól frissülnek, hogy Ön feltölti az új JSON fájlt. Hogy az adatot a gép
+  magától szedje le valahonnan (pl. bajnoki tabella), ahhoz tudni kell a forrást – szóljon, és megírom.
+- Az új index.html egyszerű, új kinézetű oldal; a régi kinézetét NEM tartalmazza.
+
+LÉPÉSEK (a GitHub weboldalán, a lorincivsc tárolóban)
+1. Mentse el a régi index.html-t biztonsági másolatnak (nyissa meg → Download raw file).
+2. Add file → Upload files → húzza be az új index.html-t → Commit changes. (Felülírja a régit.)
+3. Add file → Create new file. A névmezőbe pontosan ezt írja:  .github/workflows/json-ellenorzes.yml
+   Másolja be a csomagban lévő json-ellenorzes.yml tartalmát → Commit changes.
+4. Settings → Pages: Source = "Deploy from a branch", Branch = main, mappa = / (root). Ha így van, nincs teendő.
+5. Próba: töltsön fel egy módosított JSON-t. Az Actions fülön a futás zöld pipa legyen; az oldal 1–2 percen belül,
+   a következő automatikus ellenőrzéskor (legfeljebb 5 perc) megmutatja az újat.
+
+Ha a JSON-ból valami nem jelenik meg jól: küldje el az egyik JSON fájlt (a tényleges tartalmát), és
+a megjelenítést hozzáigazítom.
