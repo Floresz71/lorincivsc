@@ -1,0 +1,54 @@
+name: MLSZ adatfrissítés
+
+on:
+  schedule:
+    - cron: '*/30 7-21 * * *'      # félóránként, 9-23 óra között (magyar idő szerint), minden nap
+  workflow_dispatch: {}            # kézi indítás: Actions -> MLSZ adatfrissítés -> Run workflow
+
+permissions:
+  contents: write                  # az adatfájlok mentéséhez
+  pages: write                     # a GitHub Pages újraépítésének kéréséhez
+
+concurrency:
+  group: mlsz-frissites
+  cancel-in-progress: false
+
+jobs:
+  frissit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Függőségek
+        run: pip install requests beautifulsoup4 lxml
+      - name: Frissítés az MLSZ adatbankból (felnőtt + U21 + U16 + U13)
+        run: python frissit.py
+      - name: Ellenőrzés (az adatfájloknak érvényes JavaScriptnek kell lenniük)
+        run: |
+          node --check adat.js
+          node --check jegyzokonyv.js
+          node --check ifjusagi.js
+      - name: Mentés, ha változott
+        id: mentes
+        run: |
+          git config user.name "frissites-bot"
+          git config user.email "frissites-bot@users.noreply.github.com"
+          git add adat.js jegyzokonyv.js ifjusagi.js
+          if git diff --cached --quiet; then
+            echo "valtozott=nem" >> "$GITHUB_OUTPUT"
+            echo "Nincs új adat."
+          else
+            git commit -m "Automatikus adatfrissítés az MLSZ adatbankból"
+            git push
+            echo "valtozott=igen" >> "$GITHUB_OUTPUT"
+          fi
+      - name: GitHub Pages újraépítés kérése (hogy az új adat azonnal megjelenjen az oldalon)
+        if: steps.mentes.outputs.valtozott == 'igen'
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" || true
