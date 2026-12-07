@@ -4,14 +4,15 @@ AUTOMATIKUS FRISSÍTÉS (felnőtt eredmények, tabella, jegyzőkönyvek)
 Mit csinál a frissit.py:
   - lekéri a Lőrinci felnőtt csapat MLSZ-oldalát (tabella + sorsolás),
   - ha van új lejátszott meccs, lekéri a meccsoldalt is (gólok, kezdők, cserék, lapok, játékvezető),
-  - átírja az adat.js-t (utolsó/előző meccs, tabella) és új blokkot szúr a jegyzokonyv.js-be.
+  - átírja az adat.js-t (utolsó/előző meccs, tabella, hátralévő menetrend) és új blokkot szúr a jegyzokonyv.js-be,
+  - frissíti az ifjusagi.js-t is (U21, U16, U13 menetrend, eredmények, tabellák).
   A kézzel írt részeket (edzői nyilatkozatok, posztok) NEM bántja, meglévő fordulóblokkot nem ír felül.
 
 A) FUTTATÁS A SAJÁT GÉPEDEN (kézzel)
   1. pip install requests beautifulsoup4 lxml
   2. Tedd a frissit.py-t az adat.js mellé, majd:   python frissit.py
      (előtte kipróbálhatod:  python frissit.py --dry-run  – csak kiírja, mit változtatna)
-  3. Töltsd fel a módosult adat.js-t és jegyzokonyv.js-t a GitHubra.
+  3. Töltsd fel a módosult adat.js-t, jegyzokonyv.js-t és ifjusagi.js-t a GitHubra.
 
 B) TELJESEN AUTOMATA (GitHub Actions)
   1. Töltsd fel a GitHub tárhely gyökerébe: frissit.py, adat.js, jegyzokonyv.js (és az oldal többi fájlját).
@@ -23,8 +24,33 @@ B) TELJESEN AUTOMATA (GitHub Actions)
   Ezután félóránként (9-23 óra között) magától lefut, és ha van új adat, feltölti.
 
 Tudnivalók:
-  - Az ifjúsági csapatok (U21/U16/U13) adatai az ifjusagi.js-ben maradnak kézi frissítésűek.
+  - Az ifjúsági csapatok (U21/U16/U13) a frissit.py-vel együtt, automatikusan frissülnek: az ifjusagi.js-be a teljes menetrend,
+    az eredmények és a tabellák kerülnek (az U13-ban nincs hivatalos tabella, ott a Lőrinci saját mérlege látszik).
+    A meccsek "gollovok" és "megjegyzes" mezőjét kézzel is kitöltheted az ifjusagi.js-ben – a frissítés megtartja őket.
+    Csak az egyik rész frissítéséhez:  python frissit.py --csak felnott   vagy   python frissit.py --csak ifjusagi
   - Ha az MLSZ megváltoztatja az oldal szerkezetét, a szkript hibával leáll (és nem ír semmit) – ilyenkor szólj.
   - A GitHub 60 nap inaktivitás után szünetelteti az ütemezést (pl. nyári szünetben); az Actions fülön újra bekapcsolható.
   - Az első automatikus frissítés után nézd meg, hogy az oldal tényleg frissült-e (a GitHub Pages néha
     pár percet késik). Ha nem frissül, szólj, és átállítjuk személyes hozzáférési kulcsra.
+
+HIBAKERESÉS – ha az oldal nem frissül magától
+---------------------------------------------
+1. Töltsd fel a diagnosztika.html-t is, és nyisd meg: https://floresz71.github.io/lorincivsc/diagnosztika.html
+   Az "Automatikus frissítés (GitHub Actions)" kártya megmondja, hogy
+     - létezik-e a workflow (ha nem: a .github/workflows/frissites.yml nincs feltöltve vagy rossz helyen van),
+     - fut-e, mikor futott utoljára, sikeres volt-e (hibánál a napló linkjét is megadja),
+     - az adat.js utolsó módosítása mikor történt, és az oldal azt szolgálja-e ki.
+2. Ha a futás HIBÁVAL végződik: Actions fül -> a piros futás -> kattints a piros lépésre -> másold ki a hibaüzenetet.
+   Gyakori okok:
+     - "Permission denied / 403" a mentésnél: Settings -> Actions -> General -> Workflow permissions -> Read and write permissions.
+     - "Nem sikerült letölteni ... HTTP 403/429": az MLSZ nem szolgálja ki a GitHub gépeit. Ilyenkor a frissítést a saját gépeden futtasd:
+       python frissit.py   (majd töltsd fel a módosult adat.js, jegyzokonyv.js, ifjusagi.js fájlokat).
+     - "A tabella nem olvasható": az MLSZ megváltoztatta az oldal szerkezetét – szólj, és javítjuk.
+3. Ha a futás SIKERES, de az oldal nem változik: a diagnosztika jelzi, ha a GitHub Pages lemarad.
+   A frissites.yml új változata mentés után kifejezetten kéri a Pages újraépítését.
+
+HOGYAN HAT AZ OLDALRA
+  A főoldali bal oldali két doboz (utolsó és előző forduló), a jobb oldali tabella és a "következő meccs" mind az adat.js-ből jön.
+  Az oldal percenként megnézi az adat.js-t: ha megváltozott, magától újratölt, kézi frissítés nélkül.
+  Az eredményjelző a meccs vége után 4 órán át marad; a dobozok és a tabella attól függetlenül frissülnek, hogy az MLSZ mikor
+  teszi ki az eredményt, és az ütemezés (félóránként) mikor veszi észre. Tipikusan az MLSZ-közzététel után 30-60 percen belül.

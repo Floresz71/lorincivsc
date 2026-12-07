@@ -29,6 +29,9 @@
   <button onclick="run()">↻ Újra futtatás</button>
   <div class="card" id="sumcard"><span id="sum">Futtatás…</span></div>
   <div class="card"><b>Fő fájlok</b><div id="main"></div></div>
+  <div class="card"><b>Automatikus frissítés (GitHub Actions)</b>
+    <div class="sub" style="margin:4px 0 8px">A bal oldali két doboz és a tabella akkor frissül magától, ha ez fut és sikeres.</div>
+    <div id="auto"></div></div>
   <div class="card"><b>Gyanús / felesleges fájlok</b>
     <div class="sub" style="margin:4px 0 8px">Ezek a nevek szoktak félrevinni egy oldalt (pl. régi másolat az index.html mellett). Ami „létezik”, azt érdemes törölni, ha nem tudod, miért van ott.</div>
     <div id="stray"></div></div>
@@ -59,9 +62,69 @@ function evalJs(text){
   try{ new Function('window', text)(w); return {w}; }
   catch(e){ return {err:String(e)}; }
 }
+
+// ---------- automatikus frissítés ellenőrzése (GitHub nyilvános API) ----------
+function ago(iso){
+  const m = Math.round((Date.now() - new Date(iso).getTime())/60000);
+  if(m < 1) return 'most'; if(m < 60) return m + ' perce';
+  const h = Math.round(m/60); if(h < 48) return h + ' órája';
+  return Math.round(h/24) + ' napja';
+}
+async function gh(path){
+  const r = await fetch('https://api.github.com/repos/' + path, {headers:{'Accept':'application/vnd.github+json'}});
+  if(!r.ok) throw new Error('HTTP ' + r.status + (r.status===403 ? ' (túl sok lekérdezés, próbáld később)' : ''));
+  return r.json();
+}
+async function autoCheck(adatLastModified, flag){
+  const el = $('auto');
+  const host = location.hostname, parts = location.pathname.split('/').filter(Boolean);
+  if(!/\.github\.io$/.test(host) || !parts.length){
+    row(el, 'w', 'Nem GitHub Pages oldalon fut', 'Ezt a részt csak a floresz71.github.io/lorincivsc/ címen lehet ellenőrizni.'); flag('w'); return;
+  }
+  const repo = host.split('.')[0] + '/' + parts[0];
+  try{
+    const wf = await gh(repo + '/actions/workflows');
+    const mine = (wf.workflows||[]).filter(w => /frissites|frissít/i.test(w.path + ' ' + w.name));
+    if(!mine.length){
+      flag(false);
+      row(el, false, 'Nincs beállítva az automatikus frissítés', 'A tárhelyen nincs workflow-fájl. Hozd létre a <code>.github/workflows/frissites.yml</code> fájlt (lásd AUTOMATIKUS_FRISSITES.txt, B pont), és a <code>frissit.py</code>-t töltsd fel a gyökérbe. Enélkül az adat nem frissül magától.');
+    } else {
+      const w = mine[0];
+      if(w.state !== 'active'){ flag(false); row(el, false, 'A workflow le van tiltva (' + w.state + ')', 'Az Actions fülön a "MLSZ adatfrissítés" workflow-nál nyomd meg az Enable gombot (a GitHub 60 nap inaktivitás után leállítja).'); }
+      else row(el, true, 'Workflow megvan és aktív', w.path);
+      const runs = await gh(repo + '/actions/workflows/' + w.id + '/runs?per_page=6');
+      const list = runs.workflow_runs || [];
+      if(!list.length){ flag('w'); row(el, 'w', 'Még egyszer sem futott', 'Az Actions fülön nyomd meg a "Run workflow" gombot kézi próbához. Az ütemezett futás is késhet akár egy órát az első bekapcsolás után.'); }
+      else {
+        list.slice(0,5).forEach((r, i) => {
+          const ok = r.status !== 'completed' ? 'w' : (r.conclusion === 'success');
+          if(i === 0) flag(ok);
+          const ev = r.event === 'schedule' ? 'ütemezett' : (r.event === 'workflow_dispatch' ? 'kézi' : r.event);
+          row(el, ok, (i===0?'Utolsó futás: ':'Korábbi futás: ') + ago(r.created_at) + ' (' + ev + ') – ' + (r.status==='completed' ? (r.conclusion==='success' ? 'sikeres' : 'HIBA: ' + r.conclusion) : r.status),
+              '<a href="' + r.html_url + '" target="_blank">megnyitás a GitHubon</a>' + (ok===false ? ' – a napló megmondja a pontos okot, kérlek küldd el a hibaüzenetet.' : ''));
+        });
+        const last = list[0];
+        if(last.status==='completed' && (Date.now() - new Date(last.created_at).getTime()) > 3*3600*1000){
+          flag('w'); row(el, 'w', 'Régóta nem futott', 'Az ütemezés félóránként fut 9-23 óra között. Ha éjszaka vagy, ez normális.');
+        }
+      }
+    }
+    const cm = await gh(repo + '/commits?path=adat.js&per_page=3');
+    if(cm.length){
+      const c = cm[0], when = c.commit.committer.date;
+      row(el, true, 'Az adat.js utolsó módosítása a tárhelyen: ' + ago(when), c.commit.author.name + ': ' + c.commit.message.split('\n')[0]);
+      if(adatLastModified){
+        const lag = (new Date(when).getTime() - new Date(adatLastModified).getTime())/60000;
+        if(lag > 20){ flag(false); row(el, false, 'A tárhelyen újabb adat van, mint amit az oldal kiszolgál', 'A GitHub Pages még nem építette újra az oldalt (' + Math.round(lag) + ' perccel lemarad). Ha ez gyakran előfordul, az automatikus frissítésnél a Pages-építést is el kell indítani – ezt a frissites.yml új változata megteszi.'); }
+        else row(el, true, 'Az oldal a legfrissebb adatot szolgálja ki', 'A tárhely és a kiszolgált adat.js egyezik.');
+      }
+    }
+  }catch(e){ flag('w'); row(el, 'w', 'A GitHub ellenőrzése nem sikerült', String(e.message || e)); }
+}
+
 async function run(){
   rep.length = 0;
-  $('main').innerHTML = ''; $('stray').innerHTML = ''; $('sum').textContent = 'Futtatás…';
+  $('main').innerHTML = ''; $('stray').innerHTML = ''; $('auto').innerHTML = ''; $('sum').textContent = 'Futtatás…';
   let bad = 0, warn = 0;
   const flag = ok => { if(ok===false) bad++; else if(ok!==true) warn++; };
 
@@ -105,12 +168,14 @@ async function run(){
     let extra = '';
     if(rc.ok && rc.len !== r.len){ flag('w'); extra = ' ⚠️ A böngésző gyorsítótára MÁS (régi) példányt adna: Ctrl+F5 kell.'; }
     row($('main'), res[0] && !extra ? true : (res[0] ? 'w' : false), name + ' <small>(' + Math.round(r.len/1024*10)/10 + ' KB, módosítva: ' + (r.lm||'ismeretlen') + ')</small>', res[1] + extra);
-    if(name==='adat.js') lastAdat = res[2];
+    if(name==='adat.js'){ lastAdat = res[2]; window.__adatLM = r.lm; }
     if(name==='jegyzokonyv.js') lastJkv = res[2];
   }
   if(lastAdat!=null && lastJkv!=null && lastAdat !== lastJkv){
     flag('w'); row($('main'), 'w', 'Eltérés', `az adat.js legutóbbi fordulója (${lastAdat}.) és a jegyzokonyv.js legújabb blokkja (${lastJkv}.) nem egyezik – valamelyik fájl régebbi.`);
   }
+
+  await autoCheck(window.__adatLM, flag);
 
   // gyanús fájlok
   const stray = ['lorincivsc_hu.html','Index.html','index_old.html','index-old.html','teszt.html','test.html','update.py','adat_old.js','Adat.js','ADAT.js','adat.js.txt','adat.json','data.js','script.js','app.js','main.js','style.css','404.html'];
