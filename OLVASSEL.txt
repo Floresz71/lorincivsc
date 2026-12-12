@@ -1,0 +1,26 @@
+LŐRINCI VSC – JAVÍTÁS (2026.12.12)
+
+MI VOLT A HIBA
+1) Az index.html-t én felülírtam egy önálló, beépített adatú változattal. Ez a fájl itt az EREDETI, adat.js-ből
+   dolgozó oldal (a lorincivsc_feltoltes.zip-ben talált 2026.11.14-i változat), így a kinézet és az oszlopszélesség
+   újra az eredeti.
+2) Az automatikus frissítés azért nem futott, mert a "frissites.yml" a tároló gyökerében volt (és a tartalma
+   Python-kód volt), nem a .github/workflows mappában. A jó fájl itt van.
+
+FELTÖLTENDŐ (Add file -> Upload files, felülírja a régit)
+  index.html, adat.js, jegyzokonyv.js
+ÚJ FÁJL (Add file -> Create new file, a névmezőbe pontosan ezt írd):  .github/workflows/frissites.yml
+  Tartalma: a csomagban lévő frissites.yml (másold be) -> Commit.
+BEÁLLÍTÁS (egyszer): Settings -> Actions -> General -> Workflow permissions -> "Read and write permissions" -> Save.
+PRÓBA: Actions fül -> "MLSZ adatfrissítés" -> Run workflow. Zöld pipa = működik.
+
+MIT TARTALMAZ AZ ADAT (MLSZ adatbank alapján)
+  - Bal oldali két doboz: 15. forduló (Lőrinci 2-2 Gyöngyöshalász) és 14. forduló (Heréd 0-1 Lőrinci),
+    részletes jegyzőkönyvvel (kezdők, cserék, lapok, játékvezető).
+  - Jobb oldali tabella: a 15. forduló utáni állás (Lőrinci 5., 28 pont).
+  - Középső oszlop: a következő meccs automatikusan a menetrendből jön: 2027.03.06 14:30 Bélkő SE-Bélapátfalva (idegenben).
+
+TÖRÖLHETŐ FÁJLOK A TÁRHELYRŐL (az én korábbi csomagomból maradtak, az oldal nem használja)
+  forras_01.xlsx ... forras_06.xlsx, terkep.json, visszaillesztes.py, json-ellenorzes.yml, OLVASSEL_feltoltes.txt
+  A gyökérben lévő frissites.yml (Python-tartalmú, rossz helyen van) és frissit.yml is törölhető.
+  Ezekhez NEM nyúltam: Elo.js, Elo.py, Hirek.js, Tabella.json, lineups*, data/ – az eredeti index.html nem hivatkozik rájuk.
