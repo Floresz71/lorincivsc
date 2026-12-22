@@ -1071,5 +1071,46 @@ Időtartam: 2 óra`);return`https://calendar.google.com/calendar/render?action=T
 </script>
   <script>(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   
+<script>
+/* Látogatószámláló (GoatCounter) */
+(function () {
+  var KOD = ''; // ide írd a saját GoatCounter kódodat
+
+  // a saját böngésződ kizárása (vagy visszakapcsolása): oldalcím + #toggle-goatcounter
+  if (location.hash === '#toggle-goatcounter') {
+    try {
+      var ki = localStorage.getItem('skipgc') === 't';
+      if (ki) localStorage.removeItem('skipgc'); else localStorage.setItem('skipgc', 't');
+      alert(ki ? 'Ezt a böngészőt mostantól újra számoljuk.' : 'Ezt a böngészőt mostantól nem számoljuk.');
+    } catch (e) {}
+    history.replaceState(null, '', location.pathname);
+  }
+  if (!KOD) return;
+  var alap = 'https://' + KOD + '.goatcounter.com';
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter', alap + '/count');
+  document.body.appendChild(s);
+
+  var jelveny = document.createElement('span');
+  jelveny.style.cssText = 'align-self:center;margin-left:14px;color:#ffcc00;font:700 12px/1.2 sans-serif;white-space:nowrap';
+  function elhelyez() {
+    if (!jelveny.textContent || jelveny.isConnected) return;
+    var forum = Array.prototype.find.call(document.querySelectorAll('button, a'), function (e) {
+      return /^\s*fórum/i.test(e.textContent);
+    });
+    if (forum) forum.parentNode.appendChild(jelveny);
+  }
+  fetch(alap + '/counter/TOTAL.json')
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (d) {
+      jelveny.textContent = 'Látogatók száma: ' + d.count;
+      elhelyez();
+      new MutationObserver(elhelyez).observe(document.body, { childList: true, subtree: true });
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>
